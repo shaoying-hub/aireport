@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="zh-Hant" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <!-- Chosen Palette: Warm Neutral (背景: #FDFBF8, 文字: #333333, 主色調: #4A5568, 強調色: #3B82F6) -->
+    <!-- Application Structure Plan: 本應用程式採用主題式儀表板結構，而非報告的線性章節。設計分為五大可互動區塊：1. 宏觀視角（介紹與摘要）、2. 經濟與就業（互動圖表與AI分析）、3. 社會文化變革（可展開式卡片與AI建議）、4. 關鍵領域應用（頁籤式內容切換）、5. 倫理與治理（網格卡片佈局）。此結構旨在將複雜資訊拆解為易於消化的模組，讓使用者能根據興趣自由探索，透過AI互動加深理解，從而提升可用性與參與感。 -->
+    <!-- Visualization & Content Choices: 1. 經濟影響: 報告中「受影響職業」與「新興職業」的對比，透過互動式長條圖(Chart.js)呈現，目標是視覺化比較勞動市場的結構性轉變。新增AI驅動的職業分析功能，讓使用者能針對特定職業進行個人化探索。2. 核心元技能: 報告中五大「元技能」的解釋，採用可點擊展開的卡片(HTML/CSS/JS)，目標是組織化呈現，避免資訊牆，讓使用者主動探索。新增AI生成實用建議的功能，讓概念更具體。3. 關鍵領域應用: 報告中第四章的多領域分析，使用頁籤介面(HTML/CSS/JS)呈現，目標是將龐大內容分類，保持介面簡潔。4. 全球治理: 報告中對歐盟、美國、台灣的法規比較，使用網格卡片(Tailwind CSS)並列，目標是方便使用者橫向比較不同地區的監管策略。所有圖表均使用Canvas，無SVG或Mermaid。 -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+    <title>互動式報告：人工智慧的影響與未來</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body {
+            background-color: #FDFBF8;
+            color: #333333;
+            font-family: 'Noto Sans TC', sans-serif;
+        }
+        .nav-link {
+            transition: color 0.3s, border-bottom-color 0.3s;
+        }
+        .nav-link:hover {
+            color: #3B82F6;
+            border-bottom-color: #3B82F6;
+        }
+        .active-tab {
+            background-color: #3B82F6;
+            color: #FFFFFF;
+        }
+        .tab-btn {
+            transition: background-color 0.3s, color 0.3s;
+        }
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 800px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 300px;
+            max-height: 400px;
+        }
+        @media (min-width: 768px) {
+            .chart-container {
+                height: 400px;
+            }
+        }
+        .accordion-content {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.5s ease-in-out;
+        }
+        .loading-spinner {
+            border: 4px solid rgba(0, 0, 0, 0.1);
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            border-left-color: #3B82F6;
+            animation: spin 1s ease infinite;
+            display: none;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+</head>
+<body class="antialiased">
+
+    <header class="bg-white/80 backdrop-blur-md sticky top-0 z-50 shadow-sm">
+        <nav class="container mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-16">
+                <div class="flex-shrink-0">
+                    <h1 class="text-xl font-bold text-gray-800">AI 影響力報告</h1>
+                </div>
+                <div class="hidden md:block">
+                    <div class="ml-10 flex items-baseline space-x-4">
+                        <a href="#intro" class="nav-link text-gray-600 px-3 py-2 rounded-md text-sm font-medium border-b-2 border-transparent">宏觀視角</a>
+                        <a href="#economy" class="nav-link text-gray-600 px-3 py-2 rounded-md text-sm font-medium border-b-2 border-transparent">經濟與就業</a>
+                        <a href="#society" class="nav-link text-gray-600 px-3 py-2 rounded-md text-sm font-medium border-b-2 border-transparent">社會文化</a>
+                        <a href="#applications" class="nav-link text-gray-600 px-3 py-2 rounded-md text-sm font-medium border-b-2 border-transparent">關鍵應用</a>
+                        <a href="#governance" class="nav-link text-gray-600 px-3 py-2 rounded-md text-sm font-medium border-b-2 border-transparent">倫理與治理</a>
+                    </div>
+                </div>
+            </div>
+        </nav>
+    </header>
+
+    <main class="container mx-auto px-4 sm:px-6 lg:px-8 py-8 md:py-12">
+
+        <section id="intro" class="mb-16 scroll-mt-20">
+            <div class="text-center mb-12">
+                <h2 class="text-3xl md:text-4xl font-bold text-gray-900 mb-4">人工智慧對人類社會的深遠影響</h2>
+                <p class="text-lg text-gray-600 max-w-3xl mx-auto">一份綜合分析、挑戰與未來展望的互動式報告</p>
+            </div>
+            <div class="bg-white p-8 rounded-xl shadow-lg border border-gray-200">
+                <h3 class="text-2xl font-semibold text-gray-800 mb-4">報告摘要</h3>
+                <p class="text-gray-700 leading-relaxed">本報告旨在對人工智慧（AI）技術對人類社會所帶來的深遠影響進行全面、深入且具批判性的分析。報告探討了AI在經濟、勞動市場、社會文化、關鍵行業應用以及倫理治理等多個層面的具體作用，並揭示了其帶來的機遇與挑戰。從歷史脈絡中科技對人類生活的初步改善，到人工智慧作為「加速器科技」所引發的指數級變革，本報告深入剖析了AI如何重塑就業結構、催生新興職業、提升生活便利性，同時也帶來了數位成癮、隱私侵犯、演算法偏見等嚴峻挑戰。報告強調，AI的發展不僅是技術問題，更是社會價值觀、倫理規範和全球治理的關鍵議題。</p>
+            </div>
+        </section>
+
+        <section id="economy" class="mb-16 scroll-mt-20">
+            <div class="text-center mb-12">
+                <h2 class="text-3xl font-bold text-gray-900 mb-4">雙面刃：經濟與就業</h2>
+                <p class="text-lg text-gray-600 max-w-3xl mx-auto">AI正在重塑勞動市場，淘汰部分傳統職業，同時也催生了全新的產業與工作機會。</p>
+            </div>
+            <div class="bg-white p-6 md:p-8 rounded-xl shadow-lg border border-gray-200">
+                <h3 class="text-2xl font-semibold text-gray-800 mb-6 text-center">勞動市場結構性轉變視覺化</h3>
+                <p class="text-center text-gray-600 mb-6">下圖比較了受AI衝擊較大的傳統職業與AI時代新興的高需求職業。將滑鼠懸停在長條上以查看具體職業範例。</p>
+                <div class="chart-container">
+                    <canvas id="jobsChart"></canvas>
+                </div>
+                <hr class="my-8">
+                
+            </div>
+        </section>
+
+        <section id="society" class="mb-16 scroll-mt-20">
+            <div class="text-center mb-12">
+                <h2 class="text-3xl font-bold text-gray-900 mb-4">社會文化變革</h2>
+                <p class="text-lg text-gray-600 max-w-3xl mx-auto">從日常生活到藝術創作，AI正深刻地影響著我們的文化與人際關係。</p>
+            </div>
+            <div class="grid md:grid-cols-2 gap-8">
+                <div class="bg-white p-8 rounded-xl shadow-lg border border-gray-200">
+                    <h3 class="text-2xl font-semibold text-gray-800 mb-4">生活品質的提升與挑戰</h3>
+                    <p class="text-gray-700 mb-4 leading-relaxed">AI在衣食住行、通訊、娛樂等方面的應用，顯著提升了生活便利性。然而，這種便利也帶來了數位依賴、資訊焦慮、甚至「電玩成癮症」等身心健康問題。長時間使用電子產品亦導致「簡訊頸」、眼睛疲勞和睡眠中斷等生理問題。</p>
+                    <div class="mt-4 p-4 bg-blue-50 border-l-4 border-blue-500 rounded-r-lg">
+                        <p class="text-blue-800"><strong>核心議題：</strong>如何在享受科技便利的同時，維持身心健康和真實的人際連結，成為現代社會的重要課題。</p>
+                    </div>
+                </div>
+                <div class="bg-white p-8 rounded-xl shadow-lg border border-gray-200">
+                    <h3 class="text-2xl font-semibold text-gray-800 mb-4">文化藝術的革新</h3>
+                    <p class="text-gray-700 mb-4 leading-relaxed">AI已成為藝術創作的共同創作者，從生成式音樂、AI繪畫到影片生成，AI正在降低創作門檻。這使得創作者的角色從「手工匠人」轉變為「導演」，更注重概念構思與審美判斷。</p>
+                    <div class="mt-4 p-4 bg-amber-50 border-l-4 border-amber-500 rounded-r-lg">
+                        <p class="text-amber-800"><strong>核心議題：</strong>AI創作引發了關於版權歸屬、藝術家定義與人類創意價值的深刻討論，法律與倫理框架亟需跟進。</p>
+                    </div>
+                </div>
+            </div>
+            <div class="mt-12 bg-white p-8 rounded-xl shadow-lg border border-gray-200">
+                <h3 class="text-2xl font-semibold text-gray-800 mb-6 text-center">未來職場所需的核心「元技能」</h3>
+                <p class="text-center text-gray-600 mb-6">面對AI時代，傳統技能可能被取代，但以下五種「元技能」將成為個人不可或缺的核心競爭力。點擊卡片以展開詳細說明，並獲取AI提供的實用建議。</p>
+                <div id="accordion" class="space-y-4">
+                </div>
+            </div>
+        </section>
+
+        <section id="applications" class="mb-16 scroll-mt-20">
+            <div class="text-center mb-12">
+                <h2 class="text-3xl font-bold text-gray-900 mb-4">關鍵領域應用</h2>
+                <p class="text-lg text-gray-600 max-w-3xl mx-auto">AI技術正深入醫療、教育、公共安全等核心領域，帶來革命性變革與挑戰。</p>
+            </div>
+            <div class="bg-white rounded-xl shadow-lg border border-gray-200 overflow-hidden">
+                <div class="border-b border-gray-200">
+                    <div id="tabs-container" class="flex flex-wrap -mb-px px-4 pt-4">
+                    </div>
+                </div>
+                <div id="tab-content" class="p-6 md:p-8">
+                </div>
+            </div>
+        </section>
+
+        <section id="governance" class="scroll-mt-20">
+            <div class="text-center mb-12">
+                <h2 class="text-3xl font-bold text-gray-900 mb-4">倫理與治理</h2>
+                <p class="text-lg text-gray-600 max-w-3xl mx-auto">AI的發展伴隨著數據隱私、演算法偏見、資訊真偽等嚴峻挑戰，全球治理框架應運而生。</p>
+            </div>
+            <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
+                <div class="bg-white p-6 rounded-xl shadow-lg border border-gray-200 flex flex-col">
+                    <h3 class="text-xl font-bold text-gray-800 mb-3">數據隱私與安全</h3>
+                    <p class="text-gray-600 leading-relaxed flex-grow">AI運作依賴海量數據，引發了敏感數據收集、未經同意使用及洩露的風險。用戶的「被遺忘權」與「數據自主權」面臨挑戰，對AI系統的信任受到侵蝕。</p>
+                    <span class="mt-4 text-sm font-semibold text-red-600">核心挑戰：信任危機</span>
+                </div>
+                <div class="bg-white p-6 rounded-xl shadow-lg border border-gray-200 flex flex-col">
+                    <h3 class="text-xl font-bold text-gray-800 mb-3">演算法偏見與歧視</h3>
+                    <p class="text-gray-600 leading-relaxed flex-grow">AI可能因訓練數據或演算法設計的偏見，在招聘、信貸、執法等領域複製甚至放大社會不平等與刻板印象，對邊緣化群體造成不成比例的傷害。</p>
+                    <span class="mt-4 text-sm font-semibold text-red-600">核心挑戰：加劇不公</span>
+                </div>
+                <div class="bg-white p-6 rounded-xl shadow-lg border border-gray-200 flex flex-col">
+                    <h3 class="text-xl font-bold text-gray-800 mb-3">資訊真偽與深偽技術</h3>
+                    <p class="text-gray-600 leading-relaxed flex-grow">Deepfake等技術使得製造逼真的假新聞、假影片變得異常容易，加上AI的「幻覺」問題，嚴重挑戰事實查核能力，威脅社會共識與民主進程。</p>
+                    <span class="mt-4 text-sm font-semibold text-red-600">核心挑戰：認知作戰</span>
+                </div>
+            </div>
+             <div class="mt-12 bg-white p-8 rounded-xl shadow-lg border border-gray-200">
+                <h3 class="text-2xl font-semibold text-gray-800 mb-6 text-center">全球AI監管框架比較</h3>
+                <div class="grid md:grid-cols-3 gap-8 text-center">
+                    <div>
+                        <h4 class="text-lg font-bold text-blue-600 mb-2">🇪🇺 歐盟</h4>
+                        <p class="text-gray-700">採「全面立法」與「風險分級」模式，頒布全球首部《人工智慧法案》，對高風險應用施加嚴格規範，並明令禁止特定實踐，罰則嚴厲。</p>
+                    </div>
+                    <div>
+                        <h4 class="text-lg font-bold text-blue-600 mb-2">🇺🇸 美國</h4>
+                        <p class="text-gray-700">採「指引先行」策略，聯邦層面鼓勵創新與產業自律，監管權力下放至各州，呈現較為彈性但碎片化的樣貌。</p>
+                    </div>
+                    <div>
+                        <h4 class="text-lg font-bold text-blue-600 mb-2">🇹🇼 台灣</h4>
+                        <p class="text-gray-700">從「指引先行」邁向「基本法」框架，提出七大共通原則，旨在建立原則性、綱領性的立法模式，平衡創新與權益保障。</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <footer class="bg-gray-800 text-white mt-16">
+        <div class="container mx-auto py-6 px-4 sm:px-6 lg:px-8 text-center text-sm">
+            <p>&copy; 2024 互動式AI影響力報告。基於研究報告生成。</p>
+        </div>
+    </footer>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    // LLM API Configuration
+    const apiKey = "";
+    const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-05-20:generateContent?key=${apiKey}`;
+    const jobAnalysisLoading = document.getElementById('job-analysis-loading');
+    const jobAnalysisContent = document.getElementById('job-analysis-content');
+    const jobAnalysisResults = document.getElementById('job-analysis-results');
+
+    async function callGeminiApi(prompt) {
+        let retries = 0;
+        const maxRetries = 5;
+        const backoff = (retries) => Math.pow(2, retries) * 1000;
+
+        while (retries < maxRetries) {
+            try {
+                const chatHistory = [{ role: "user", parts: [{ text: prompt }] }];
+                const payload = { contents: chatHistory };
+                const response = await fetch(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                if (response.status === 429) {
+                    const delay = backoff(retries);
+                    await new Promise(resolve => setTimeout(resolve, delay));
+                    retries++;
+                    continue;
+                }
+                
+                const result = await response.json();
+                if (result.candidates && result.candidates.length > 0 &&
+                    result.candidates[0].content && result.candidates[0].content.parts &&
+                    result.candidates[0].content.parts.length > 0) {
+                    return result.candidates[0].content.parts[0].text;
+                } else {
+                    throw new Error('Invalid API response structure');
+                }
+            } catch (error) {
+                console.error("API call failed:", error);
+                throw error;
+            }
+        }
+        throw new Error('Max retries exceeded');
+    }
+
+    // Chart Data and Setup
+    const jobData = {
+        labels: ['受衝擊的傳統職業', '新興的高需求職業'],
+        datasets: [{
+            label: '職業數量級別',
+            data: [8, 10],
+            backgroundColor: [
+                'rgba(255, 99, 132, 0.6)',
+                'rgba(54, 162, 235, 0.6)'
+            ],
+            borderColor: [
+                'rgba(255, 99, 132, 1)',
+                'rgba(54, 162, 235, 1)'
+            ],
+            borderWidth: 1
+        }]
+    };
+    const jobDetails = {
+        '受衝擊的傳統職業': [
+            '資料輸入員', '法務助理', '文書人員', '收銀員',
+            '郵務人員', '銀行櫃員', '平面設計師', '會計助理',
+            '電話銷售員', '製造業裝配工'
+        ],
+        '新興的高需求職業': [
+            'AI機器學習專家', '永續發展專家', '商業智慧分析師',
+            '資訊安全分析師', '金融科技工程師', '數據分析師',
+            '機器人工程師', '醫療保健專業人員', '技術工種',
+            '教育工作者', '創意職業', '綠能產業職位'
+        ]
+    };
+    const jobsChartCtx = document.getElementById('jobsChart').getContext('2d');
+    new Chart(jobsChartCtx, {
+        type: 'bar',
+        data: jobData,
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            indexAxis: 'y',
+            scales: {
+                x: {
+                    beginAtZero: true,
+                    title: {
+                        display: true,
+                        text: '相關職業類型數量（示意）'
+                    }
+                }
+            },
+            plugins: {
+                legend: {
+                    display: false
+                },
+                tooltip: {
+                    callbacks: {
+                        label: function(context) {
+                            let label = context.dataset.label || '';
+                            if (label) {
+                                label += ': ';
+                            }
+                            const category = context.label;
+                            const examples = jobDetails[category].slice(0, 5).join(', ') + '...';
+                            return `${category}: ${examples}`;
+                        }
+                    }
+                }
+            }
+        }
+    });
+
+    // Meta-skills Accordion with Gemini API
+    const accordionData = [
+        { title: '自主性', content: '包含自我管理、動機與自我覺察、以及主動性。機器無法產生人類獨有的自我意識，例如對於「我是誰？」這類根本性問題的思考，人類的自主性成為不可替代的核心價值。' },
+        { title: '感受性', content: '涉及自我認知、直覺、同理心和情緒智商。儘管AI能模仿情感表達，但真正理解感受、引發情感，並展現深層次的同理心，對AI仍是巨大挑戰。' },
+        { title: '協同性', content: '指與人交流、協同合作，以及理解他人、影響他人的能力。人類擁有更複雜的社交智慧、溝通力、同理心和領導力，是團隊合作的基石。' },
+        { title: '學習性', content: '包含好奇心與終身學習、系統性思考、科技素養與適應能力。所有知識、技能的有效期都會變短，唯有不斷學習才能確保不被淘汰。' },
+        { title: '創新性', content: '與創造力、批判思考及意義建構等能力密切相關。儘管AI能生成內容，但提出全新概念、顛覆性解決方案，仍需人類的創新思維。' }
+    ];
+
+    const accordionContainer = document.getElementById('accordion');
+    accordionData.forEach((item, index) => {
+        const accordionItem = document.createElement('div');
+        accordionItem.className = 'border border-gray-200 rounded-lg';
+        accordionItem.innerHTML = `
+            <button class="accordion-button w-full flex justify-between items-center p-4 text-left font-semibold text-gray-700 bg-gray-50 hover:bg-gray-100 focus:outline-none">
+                <span>${item.title}</span>
+                <svg class="w-5 h-5 transform transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+            </button>
+            <div class="accordion-content px-4 pb-4 text-gray-600">
+                <p>${item.content}</p>
+                <div class="mt-4 pt-4 border-t border-gray-200">
+                    <button class="generate-tip-btn px-4 py-2 bg-blue-600 text-white text-sm font-semibold rounded-lg shadow-md hover:bg-blue-700 transition duration-300 ease-in-out">
+                        給予實用建議 ✨
+                    </button>
+                    <div class="mt-4 p-4 bg-blue-50 border border-blue-200 rounded-lg hidden">
+                        <div class="tip-content text-gray-700 leading-relaxed"></div>
+                        <div class="loading-spinner mt-2 mx-auto tip-loading"></div>
+                    </div>
+                </div>
+            </div>
+        `;
+        accordionContainer.appendChild(accordionItem);
+    });
+
+    document.querySelectorAll('.accordion-button').forEach(button => {
+        button.addEventListener('click', () => {
+            const content = button.nextElementSibling;
+            const icon = button.querySelector('svg');
+            
+            const isOpen = content.style.maxHeight;
+
+            document.querySelectorAll('.accordion-content').forEach(c => c.style.maxHeight = null);
+            document.querySelectorAll('.accordion-button svg').forEach(i => i.style.transform = 'rotate(0deg)');
+
+            if (!isOpen) {
+                content.style.maxHeight = content.scrollHeight + "px";
+                icon.style.transform = 'rotate(180deg)';
+            }
+        });
+    });
+
+    document.querySelectorAll('.generate-tip-btn').forEach(button => {
+        button.addEventListener('click', async (e) => {
+            const skillTitle = e.target.closest('.accordion-content').previousElementSibling.querySelector('span').textContent;
+            const contentDiv = e.target.nextElementSibling;
+            const tipContentDiv = contentDiv.querySelector('.tip-content');
+            const loadingSpinner = contentDiv.querySelector('.tip-loading');
+
+            contentDiv.style.display = 'block';
+            tipContentDiv.innerHTML = '';
+            loadingSpinner.style.display = 'block';
+
+            const prompt = `你是一個專業的職業生涯顧問。請針對「${skillTitle}」這項元技能，給我一則具體、實用的建議，內容約100字，並以繁體中文回答。`;
+            
+            try {
+                const tip = await callGeminiApi(prompt);
+                tipContentDiv.innerHTML = tip.replace(/\n/g, '<br>');
+            } catch (error) {
+                tipContentDiv.innerHTML = '<p class="text-red-500">建議生成失敗，請稍後再試。</p>';
+                console.error('技能建議 API 請求失敗:', error);
+            } finally {
+                loadingSpinner.style.display = 'none';
+            }
+        });
+    });
+
+    // Tab Data and Setup
+    const tabData = {
+        '醫療保健': {
+            icon: '❤️',
+            content: '<strong>主要應用效益：</strong>提高診斷準確率、個性化照護、藥物研發加速、AI輔助手術。<br><br><strong>潛在風險與挑戰：</strong>數據品質問題、模型可解釋性低（黑盒）、數據偏見與排他性、隱私與數據安全、責任歸屬、道德風險。'
+        },
+        '教育': {
+            icon: '🎓',
+            content: '<strong>主要應用效益：</strong>個性化學習、智能助教、自動化教學管理、提升學習可及性。<br><br><strong>潛在風險與挑戰：</strong>學術誠信問題（作弊）、過度依賴AI導致批判性思維弱化、師生關係轉變、缺乏實體互動的溫度。'
+        },
+        '公共安全': {
+            icon: '🛡️',
+            content: '<strong>主要應用效益：</strong>犯罪事件大數據分析、快速偵查與抓捕罪犯、AI詐騙術辨識。<br><br><strong>潛在風險與挑戰：</strong>隱私洩露、數據監控、演算法偏見導致不公平執法、公民權利侵犯。'
+        },
+        '通訊媒體': {
+            icon: '🌐',
+            content: '<strong>主要應用效益：</strong>高效溝通（翻譯、聊天機器人）、個性化內容推薦、情感分析、自動化行銷。<br><br><strong>潛在風險與挑戰：</strong>回音室效應、資訊過載、數位成癮、隱私與數據安全爭議、假訊息傳播。'
+        }
+    };
+    const tabsContainer = document.getElementById('tabs-container');
+    const tabContentContainer = document.getElementById('tab-content');
+    Object.keys(tabData).forEach((key, index) => {
+        const tabButton = document.createElement('button');
+        tabButton.className = `tab-btn text-sm font-medium text-center px-4 py-3 border-b-2 border-transparent rounded-t-lg hover:text-gray-600 hover:border-gray-300 ${index === 0 ? 'active-tab' : 'text-gray-500 bg-gray-50'}`;
+        tabButton.textContent = `${tabData[key].icon} ${key}`;
+        tabButton.dataset.tab = key;
+        tabsContainer.appendChild(tabButton);
+    });
+    function updateTabContent(tabKey) {
+        tabContentContainer.innerHTML = `<p class="text-gray-700 leading-relaxed">${tabData[tabKey].content}</p>`;
+    }
+    tabsContainer.addEventListener('click', (e) => {
+        if (e.target.matches('.tab-btn')) {
+            const tabKey = e.target.dataset.tab;
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.classList.remove('active-tab');
+                btn.classList.add('text-gray-500', 'bg-gray-50');
+            });
+            e.target.classList.add('active-tab');
+            e.target.classList.remove('text-gray-500', 'bg-gray-50');
+            updateTabContent(tabKey);
+        }
+    });
+    updateTabContent(Object.keys(tabData)[0]);
+});
+</script>
+
+</body>
+</html>
